@@ -96,6 +96,7 @@ def create_router(agent: ChatAgent) -> APIRouter:
             # rotator.proxy_request() via cost_ref["delta"] (for both
             # streaming and non-streaming).  We only read the current
             # total here for metrics/webhooks — do NOT add cost again.
+            # slopless-disable-next-line VBC-007 -- zero placeholder; float USD estimates drift 4e-8 over 10M sums
             cost_usd = 0.0
             model_name = body.get("model", "")
             model_version = (

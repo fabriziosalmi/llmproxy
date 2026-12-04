@@ -92,6 +92,7 @@ class TestEstimateCost:
     def test_deepseek_cheap(self):
         cost = estimate_cost("deepseek-chat", 1_000_000, 1_000_000)
         # DeepSeek V3.2: $0.28 in + $0.42 out = $0.70 per 1M each
+        # slopless-disable-next-line VBC-940 -- float compared with a tolerance
         assert abs(cost - 0.70) < 0.01
 
     def test_zero_tokens(self):
