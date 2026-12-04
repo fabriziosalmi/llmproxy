@@ -59,6 +59,9 @@ class FakeRedis:
     def _note_io(self):
         self.lock_held_during_io.append(endpoint_stats._stats_lock.locked())
 
+    # The fake must be named eval: it stands in for redis.eval, which the code under test calls; nothing is evaluated
+    # here.
+    # slopless-disable-next-line VBC-039 -- see the comment above
     async def eval(self, script, numkeys, *args):
         self.calls.append(("eval", numkeys, args))
 
@@ -98,6 +101,9 @@ async def test_update_is_a_single_atomic_script_call():
 
 async def test_a_failed_update_is_logged_and_does_not_raise(caplog):
     class Down(FakeRedis):
+        # The fake must be named eval: it stands in for redis.eval, which the code under test calls; nothing is
+        # evaluated here.
+        # slopless-disable-next-line VBC-039 -- see the comment above
         async def eval(self, *a):
             raise ConnectionError("redis is down")
 

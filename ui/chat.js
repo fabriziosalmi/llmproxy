@@ -280,6 +280,9 @@ function addMessage(role, content, meta = {}) {
     if (role === 'user') {
         body.textContent = content; // Safe: no HTML interpretation
     } else {
+        // RenderMarkdown escapes the whole text first (escapeHtml), emits only fixed tags, and whitelists the code
+        // language to [A-Za-z0-9_+-].
+        // slopless-disable-next-line VBC-070 -- see the comment above
         body.innerHTML = content ? renderMarkdown(content) : '';
     }
 
@@ -409,6 +412,9 @@ async function sendMessage() {
                         fullContent += delta;
                         tokenCount++;
                         // Render markdown progressively
+                        // RenderMarkdown escapes the whole text first (escapeHtml), emits only fixed tags, and
+                        // whitelists the code language to [A-Za-z0-9_+-].
+                        // slopless-disable-next-line VBC-070 -- see the comment above
                         bodyEl.innerHTML = renderMarkdown(fullContent);
                         messagesEl.scrollTop = messagesEl.scrollHeight;
                     }
@@ -427,6 +433,9 @@ async function sendMessage() {
                 } else {
                     fullContent = fullJson.choices?.[0]?.message?.content || '';
                 }
+                // RenderMarkdown escapes the whole text first (escapeHtml), emits only fixed tags, and whitelists the
+                // code language to [A-Za-z0-9_+-].
+                // slopless-disable-next-line VBC-070 -- see the comment above
                 if (fullContent) bodyEl.innerHTML = renderMarkdown(fullContent);
                 if (fullJson.usage) usage = fullJson.usage;
                 if (fullJson.model) responseModel = fullJson.model;

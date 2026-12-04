@@ -225,6 +225,9 @@ export function createTable<T>(opts: TableOptions<T>): TableHandle<T> {
                 }
                 if (col.render) {
                     const out = col.render(row);
+                    // String output is the caller's markup by API contract; every in-repo render returns DOM nodes
+                    // and callers must escape.
+                    // slopless-disable-next-line VBC-070 -- see the comment above
                     if (typeof out === 'string') td.innerHTML = out;
                     else td.appendChild(out);
                 } else {

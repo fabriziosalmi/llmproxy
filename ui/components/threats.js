@@ -10,6 +10,7 @@
  */
 import { store } from '../services/store.js';
 import { api } from '../services/api.js';
+import { escapeHtml } from '../src/ui/escape';
 
 let chart = null;
 let eventSource = null;
@@ -181,6 +182,8 @@ function renderBudgetGauge(consumed, limit, totalCost, guardsStatus) {
     const color = pct > 80 ? 'rose' : pct > 50 ? 'amber' : 'emerald';
     const remaining = limit > 0 ? (limit - consumed).toFixed(2) : '--';
 
+    // Only numbers formatted locally with toFixed and constants are interpolated.
+    // slopless-disable-next-line VBC-070 -- see the comment above
     container.innerHTML = `
         <div class="flex items-center justify-between mb-2">
             <div>
@@ -237,6 +240,8 @@ function renderEndpointBreakdown(text) {
     }
 
     container.dataset.ready = '1';
+    // Endpoint names are passed through escapeHtml; the rest are numbers formatted locally.
+    // slopless-disable-next-line VBC-070 -- see the comment above
     container.innerHTML = entries
         .map(([ep, data]) => {
             const errRate = data.requests > 0 ? ((data.errors / data.requests) * 100).toFixed(1) : '0.0';
@@ -248,7 +253,7 @@ function renderEndpointBreakdown(text) {
                       : 'text-emerald-400';
             return `
             <div class="flex items-center justify-between py-1.5 border-b border-white/[0.04] last:border-0">
-                <span class="text-[9px] font-mono text-slate-400 truncate max-w-[200px]">${ep}</span>
+                <span class="text-[9px] font-mono text-slate-400 truncate max-w-[200px]">${escapeHtml(ep)}</span>
                 <div class="flex items-center gap-4">
                     <span class="text-[9px] font-mono text-slate-500">${data.requests.toLocaleString()} req</span>
                     <span class="text-[9px] font-mono ${errColor}">${errRate}% err</span>
@@ -270,6 +275,7 @@ function renderFirewallStats(guardsStatus) {
     const sigEntries = Object.entries(signatures);
 
     container.dataset.ready = '1';
+    // slopless-disable-next-line VBC-070 -- signature names and counts are passed through escapeHtml
     container.innerHTML = `
         <div class="flex items-center gap-6 mb-2">
             <div>
@@ -289,8 +295,8 @@ function renderFirewallStats(guardsStatus) {
                     .map(
                         ([sig, count]) => `
                     <div class="flex items-center justify-between">
-                        <span class="text-[10px] font-mono text-slate-500 truncate max-w-[250px]">${sig}</span>
-                        <span class="text-[10px] font-mono text-rose-400">${count}x</span>
+                        <span class="text-[10px] font-mono text-slate-500 truncate max-w-[250px]">${escapeHtml(sig)}</span>
+                        <span class="text-[10px] font-mono text-rose-400">${escapeHtml(count)}x</span>
                     </div>
                 `
                     )
@@ -338,6 +344,8 @@ function renderRingLatencyBars(latency) {
         return;
     }
 
+    // Ring labels and colors are constants; the count is escaped; the rest are numbers formatted locally.
+    // slopless-disable-next-line VBC-070 -- see the comment above
     container.innerHTML = ringNames
         .map((ring) => {
             const r = rings[ring] || { p50: 0, p95: 0, p99: 0, count: 0 };
@@ -351,7 +359,7 @@ function renderRingLatencyBars(latency) {
                         <span class="text-[10px] font-mono text-slate-500">P50 <span class="text-white">${r.p50.toFixed(1)}ms</span></span>
                         <span class="text-[10px] font-mono text-slate-500">P95 <span class="text-amber-400">${r.p95.toFixed(1)}ms</span></span>
                         <span class="text-[10px] font-mono text-slate-500">P99 <span class="text-rose-400">${r.p99.toFixed(1)}ms</span></span>
-                        <span class="text-[9px] font-mono text-slate-600">${r.count}x</span>
+                        <span class="text-[9px] font-mono text-slate-600">${escapeHtml(r.count)}x</span>
                     </div>
                 </div>
                 <div class="w-full h-1.5 bg-white/5 rounded-full overflow-hidden">
@@ -373,6 +381,8 @@ function renderTTFT(ttft) {
     }
 
     const color = ttft.p95 > 1000 ? 'rose' : ttft.p95 > 500 ? 'amber' : 'emerald';
+    // Only numbers formatted locally (toFixed) and the escaped sample count are interpolated.
+    // slopless-disable-next-line VBC-070 -- see the comment above
     container.innerHTML = `
         <div class="flex items-center gap-6 mb-3">
             <div>
@@ -389,7 +399,7 @@ function renderTTFT(ttft) {
             </div>
         </div>
         <div class="flex items-center gap-2">
-            <span class="text-[10px] font-mono text-slate-600">${ttft.samples} stream samples</span>
+            <span class="text-[10px] font-mono text-slate-600">${escapeHtml(ttft.samples)} stream samples</span>
             <div class="flex-1 h-1 bg-white/5 rounded-full overflow-hidden">
                 <div class="h-full bg-${color}-500/40 rounded-full" style="width: ${Math.min(100, (ttft.p50 / 2000) * 100)}%"></div>
             </div>
@@ -407,6 +417,8 @@ function renderRingTimeline(traces) {
         return;
     }
 
+    // Trace ids, plugin names and durations are passed through escapeHtml; the rest is constants and computed widths.
+    // slopless-disable-next-line VBC-070 -- see the comment above
     container.innerHTML = traces
         .map((trace) => {
             const rings = trace.rings || {};
@@ -425,25 +437,25 @@ function renderRingTimeline(traces) {
                     const rc = RING_COLORS[ring];
                     const width = Math.max(1, (r.duration_ms / maxMs) * 100);
                     const plugins = (r.plugins || []).map((p) => `${p.name}: ${p.ms}ms`).join(', ');
-                    return `<div class="${rc.bar} h-full rounded-sm" style="width: ${width}%" title="${rc.label}: ${r.duration_ms}ms\n${plugins}"></div>`;
+                    return `<div class="${rc.bar} h-full rounded-sm" style="width: ${width}%" title="${rc.label}: ${escapeHtml(r.duration_ms)}ms\n${escapeHtml(plugins)}"></div>`;
                 })
                 .join('');
 
             const upstreamWidth = upstream > 0 ? Math.max(1, (upstream / maxMs) * 100) : 0;
             const upstreamSeg =
                 upstreamWidth > 0
-                    ? `<div class="bg-emerald-500/60 h-full rounded-sm" style="width: ${upstreamWidth}%" title="Upstream: ${upstream}ms"></div>`
+                    ? `<div class="bg-emerald-500/60 h-full rounded-sm" style="width: ${upstreamWidth}%" title="Upstream: ${escapeHtml(upstream)}ms"></div>`
                     : '';
 
             const ts = trace.timestamp ? new Date(trace.timestamp * 1000).toLocaleTimeString() : '--';
             const ttftBadge = trace.ttft_ms
-                ? `<span class="text-[9px] font-mono text-sky-400 bg-sky-500/10 px-1 py-0.5 rounded">TTFT ${trace.ttft_ms}ms</span>`
+                ? `<span class="text-[9px] font-mono text-sky-400 bg-sky-500/10 px-1 py-0.5 rounded">TTFT ${escapeHtml(trace.ttft_ms)}ms</span>`
                 : '';
 
             return `
             <div class="flex items-center gap-3 group">
                 <span class="text-[10px] font-mono text-slate-600 w-16 shrink-0">${ts}</span>
-                <span class="text-[9px] font-mono text-slate-500 w-12 shrink-0">${trace.req_id || '--'}</span>
+                <span class="text-[9px] font-mono text-slate-500 w-12 shrink-0">${escapeHtml(trace.req_id || '--')}</span>
                 <div class="flex-1 h-3 bg-white/[0.03] rounded-full overflow-hidden flex">
                     ${segments}${upstreamSeg}
                 </div>
@@ -624,23 +636,13 @@ function updateChart(entry) {
     chart.update('none'); // skip animation for perf
 }
 
-function escapeHTML(str) {
-    if (!str) return '';
-    return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-}
-
 function addEventToFeed(feed, entry) {
     const placeholder = feed.querySelector('p.italic');
     if (placeholder) placeholder.remove();
     updateChart(entry);
 
-    const level = escapeHTML((entry.level || 'INFO').toUpperCase());
-    const message = escapeHTML(entry.message || '');
+    const level = escapeHtml((entry.level || 'INFO').toUpperCase());
+    const message = escapeHtml(entry.message || '');
     const colors = {
         CRITICAL: 'text-red-300 bg-red-500/20 border-red-500/30',
         SECURITY: 'text-rose-400 bg-rose-500/10 border-rose-500/20',
@@ -652,8 +654,9 @@ function addEventToFeed(feed, entry) {
 
     const el = document.createElement('div');
     el.className = `flex items-start gap-3 p-3 rounded-xl border ${color} transition-all`;
+    // slopless-disable-next-line VBC-070 -- level, message and timestamp are escaped
     el.innerHTML = `
-        <span class="text-[9px] font-mono text-slate-500 shrink-0 mt-0.5">${entry.timestamp || '--:--'}</span>
+        <span class="text-[9px] font-mono text-slate-500 shrink-0 mt-0.5">${escapeHtml(entry.timestamp || '--:--')}</span>
         <span class="text-[9px] font-black uppercase w-16 shrink-0 mt-0.5">${level}</span>
         <span class="text-[10px] font-mono flex-1">${message}</span>
     `;

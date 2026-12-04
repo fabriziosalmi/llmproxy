@@ -8,6 +8,7 @@
 import { api } from '../services/api.js';
 import { store } from '../services/store.js';
 import { toast } from '../services/toast.js';
+import { escapeHtml as esc } from '../src/ui/escape';
 
 const EMBEDDING_PREFIXES = [
     'text-embedding',
@@ -27,12 +28,6 @@ function isEmbeddingModel(id) {
 let _allChat = [];
 let _allEmbed = [];
 let _tsMounted = false;
-
-function esc(value) {
-    const d = document.createElement('div');
-    d.textContent = String(value ?? '');
-    return d.innerHTML;
-}
 
 export function initModels() {
     refreshModels();
@@ -143,6 +138,8 @@ function renderModelsTable(chatModels, embeddingModels) {
             </tr>`;
     }
 
+    // Model ids and owners are passed through escapeHtml (quote-safe); the rest is constant markup.
+    // slopless-disable-next-line VBC-070 -- see the comment above
     container.innerHTML = `
         <div class="overflow-x-auto rounded-xl">
             <table class="w-full min-w-[480px]">

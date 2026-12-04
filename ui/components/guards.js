@@ -9,6 +9,7 @@
 import { store } from '../services/store.js';
 import { api } from '../services/api.js';
 import { toast } from '../services/toast.js';
+import { escapeHtml } from '../src/ui/escape';
 
 let _tsMounted = false;
 
@@ -241,7 +242,7 @@ export function renderGuards() {
         let statusLabel;
         if (key === 'firewall') {
             enabled = firewallState.enabled !== false;
-            statusLabel = enabled ? 'ALWAYS ON' : `OFF &middot; ${firewallState.disabled_reason || 'config'}`;
+            statusLabel = enabled ? 'ALWAYS ON' : `OFF &middot; ${escapeHtml(firewallState.disabled_reason || 'config')}`;
         } else {
             enabled = info.toggleable ? features[key] !== false : true;
             statusLabel = info.status;
@@ -250,6 +251,9 @@ export function renderGuards() {
 
         const card = document.createElement('div');
         card.className = `bg-white/[0.03] backdrop-blur-xl rounded-2xl border ${enabled ? `border-${c}-500/20` : 'border-white/[0.06]'} p-5 transition-all`;
+        // Guard names, icons and descriptions come from the constant GUARD_INFO table; the only server value, the
+        // disabled reason, is escaped.
+        // slopless-disable-next-line VBC-070 -- see the comment above
         card.innerHTML = `
             <div class="flex items-start justify-between mb-3">
                 <div class="flex items-center gap-2">
