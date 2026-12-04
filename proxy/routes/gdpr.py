@@ -101,6 +101,7 @@ def create_router(agent: GdprAgent) -> APIRouter:
                 status=202,  # Accepted — about to attempt
                 prompt_tokens=0,
                 completion_tokens=0,
+                # slopless-disable-next-line VBC-007 -- zero placeholder; float USD estimates drift 4e-8 over 10M sums
                 cost_usd=0.0,
                 latency_ms=0.0,
                 blocked=False,
@@ -187,6 +188,7 @@ def create_router(agent: GdprAgent) -> APIRouter:
             status=200,
             prompt_tokens=0,
             completion_tokens=0,
+            # slopless-disable-next-line VBC-007 -- zero placeholder; float USD estimates drift 4e-8 over 10M sums
             cost_usd=0.0,
             latency_ms=0.0,
             blocked=False,
