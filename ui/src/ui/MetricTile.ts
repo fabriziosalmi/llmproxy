@@ -114,6 +114,7 @@ export function createMetricTile(opts: MetricTileOptions): HTMLElement {
             'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-rose-500/40';
         info.setAttribute('aria-label', `About ${opts.label}`);
         info.title = opts.provenance;
+        // slopless-disable-next-line VBC-070 -- module constant SVG
         info.innerHTML = INFO_ICON;
         // Stop propagation so clicking the info pip doesn't trigger the tile's onClick.
         info.addEventListener('click', (ev) => ev.stopPropagation());

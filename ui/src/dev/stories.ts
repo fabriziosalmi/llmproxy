@@ -359,6 +359,7 @@ export const stories: Story[] = [
                     setTimeout(() => {
                         if (!handle.isOpen) return;
                         const body = document.createElement('div');
+                        // slopless-disable-next-line VBC-070 -- constant story markup, nothing interpolated
                         body.innerHTML =
                             '<p class="text-emerald-300">Loaded.</p><pre class="mt-3 p-3 rounded-md bg-black/40 text-[11px] font-mono text-slate-300">{\n  "ring": "routing",\n  "enabled": true\n}</pre>';
                         handle.setBody(body);

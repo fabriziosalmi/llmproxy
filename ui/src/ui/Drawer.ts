@@ -188,6 +188,8 @@ export function createDrawer(opts: CreateDrawerOptions = {}): DrawerHandle {
             bodyEl.replaceChildren();
             if (next === null || next === undefined) return;
             if (next instanceof Node) bodyEl.appendChild(next);
+            // String body is the caller's markup by API contract; in-repo callers pass DOM nodes.
+            // slopless-disable-next-line VBC-070 -- see the comment above
             else if (typeof next === 'string') bodyEl.innerHTML = next;
         },
         close,

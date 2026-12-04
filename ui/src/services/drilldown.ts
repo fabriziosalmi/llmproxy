@@ -211,6 +211,8 @@ async function _endpointTabs(id: string): Promise<TabBundle> {
 
 function _endpointOverview(ep: EndpointLike): HTMLElement {
     const el = document.createElement('div');
+    // Every server-provided value is passed through escapeHtml or _kv (which escapes); the rest is constant markup.
+    // slopless-disable-next-line VBC-070 -- see the comment above
     el.innerHTML = `
         ${_kv('ID', ep.id)}
         ${_kv('URL', ep.url)}
@@ -230,22 +232,24 @@ function _endpointTimeline(rows: AuditRow[]): HTMLElement {
             '<p class="text-[11px] text-slate-600 font-mono">No recent audit entries matched this endpoint.</p>';
         return el;
     }
+    // Every server-provided value is passed through escapeHtml or _kv (which escapes); the rest is constant markup.
+    // slopless-disable-next-line VBC-070 -- see the comment above
     el.innerHTML = rows
         .map((r) => {
             const ts = _fmtTs(r.ts);
             const ok = !r.blocked && (r.status ?? 0) < 400;
             const badge = ok
-                ? `<span class="text-emerald-400 text-[10px] font-mono">${r.status ?? '—'}</span>`
-                : `<span class="text-rose-400 text-[10px] font-mono">${r.blocked ? 'BLOCK' : (r.status ?? 'ERR')}</span>`;
+                ? `<span class="text-emerald-400 text-[10px] font-mono">${escapeHtml(r.status ?? '—')}</span>`
+                : `<span class="text-rose-400 text-[10px] font-mono">${escapeHtml(r.blocked ? 'BLOCK' : (r.status ?? 'ERR'))}</span>`;
             return `
             <div class="py-2 border-b border-white/[0.04] last:border-0 cursor-pointer hover:bg-white/[0.02] -mx-2 px-2 rounded"
-                 data-drilldown="request:${r.req_id}">
+                 data-drilldown="request:${escapeHtml(r.req_id)}">
                 <div class="flex items-center justify-between mb-0.5">
-                    <span class="text-[9px] font-mono text-slate-500">${ts}</span>
+                    <span class="text-[9px] font-mono text-slate-500">${escapeHtml(ts)}</span>
                     ${badge}
                 </div>
                 <div class="flex items-center justify-between gap-2">
-                    <span class="text-[11px] font-mono text-white truncate">${r.model ?? '—'}</span>
+                    <span class="text-[11px] font-mono text-white truncate">${escapeHtml(r.model ?? '—')}</span>
                     <span class="text-[10px] font-mono text-slate-500">${(r.latency_ms ?? 0).toFixed(0)}ms</span>
                 </div>
             </div>`;
@@ -256,6 +260,8 @@ function _endpointTimeline(rows: AuditRow[]): HTMLElement {
 
 function _endpointConfig(ep: EndpointLike): HTMLElement {
     const el = document.createElement('div');
+    // Every server-provided value is passed through escapeHtml or _kv (which escapes); the rest is constant markup.
+    // slopless-disable-next-line VBC-070 -- see the comment above
     el.innerHTML = `
         <p class="text-[11px] text-slate-400 mb-3">
             Endpoints are defined in one of four places: config.yaml, .env (LLM_PROXY_ENDPOINT_*),
@@ -276,18 +282,20 @@ function _endpointRelated(ep: EndpointLike, registry: EndpointLike[]): HTMLEleme
         el.innerHTML = '<p class="text-[11px] text-slate-600 font-mono">No other endpoints of the same type.</p>';
         return el;
     }
+    // Every server-provided value is passed through escapeHtml or _kv (which escapes); the rest is constant markup.
+    // slopless-disable-next-line VBC-070 -- see the comment above
     el.innerHTML = `
         <p class="text-[11px] text-slate-400 mb-3">Other endpoints routing the same provider type.</p>
         ${siblings
             .map(
                 (s) => `
             <div class="py-2 border-b border-white/[0.04] last:border-0 cursor-pointer hover:bg-white/[0.02] -mx-2 px-2 rounded"
-                 data-drilldown="endpoint:${s.id}">
+                 data-drilldown="endpoint:${escapeHtml(s.id)}">
                 <div class="flex items-center justify-between">
-                    <span class="text-[11px] font-mono text-white">${s.id}</span>
-                    <span class="text-[9px] font-mono ${s.status === 'Live' ? 'text-emerald-400' : 'text-slate-500'}">${s.status}</span>
+                    <span class="text-[11px] font-mono text-white">${escapeHtml(s.id)}</span>
+                    <span class="text-[9px] font-mono ${s.status === 'Live' ? 'text-emerald-400' : 'text-slate-500'}">${escapeHtml(s.status)}</span>
                 </div>
-                <p class="text-[9px] font-mono text-slate-500 truncate">${s.url}</p>
+                <p class="text-[9px] font-mono text-slate-500 truncate">${escapeHtml(s.url)}</p>
             </div>`
             )
             .join('')}
@@ -391,10 +399,12 @@ async function _requestTabs(reqId: string): Promise<TabBundle> {
 function _requestOverview(r: AuditRow): HTMLElement {
     const el = document.createElement('div');
     const ok = !r.blocked && (r.status ?? 0) < 400;
+    // Every server-provided value is passed through escapeHtml or _kv (which escapes); the rest is constant markup.
+    // slopless-disable-next-line VBC-070 -- see the comment above
     el.innerHTML = `
         <div class="mb-4">
-            <span class="text-2xl font-black ${ok ? 'text-emerald-400' : 'text-rose-400'}">${r.blocked ? 'BLOCKED' : (r.status ?? '—')}</span>
-            <span class="text-[11px] text-slate-500 ml-2">${_fmtTs(r.ts)}</span>
+            <span class="text-2xl font-black ${ok ? 'text-emerald-400' : 'text-rose-400'}">${escapeHtml(r.blocked ? 'BLOCKED' : (r.status ?? '—'))}</span>
+            <span class="text-[11px] text-slate-500 ml-2">${escapeHtml(_fmtTs(r.ts))}</span>
         </div>
         ${_kv('Request ID', r.req_id)}
         ${_kv('Session', r.session_id)}
@@ -422,13 +432,13 @@ function _requestTimeline(related: AuditRow[]): HTMLElement {
                 const ok = !r.blocked && (r.status ?? 0) < 400;
                 return `
                 <div class="py-2 border-b border-white/[0.04] last:border-0 cursor-pointer hover:bg-white/[0.02] -mx-2 px-2 rounded"
-                     data-drilldown="request:${r.req_id}">
+                     data-drilldown="request:${escapeHtml(r.req_id)}">
                     <div class="flex items-center justify-between mb-0.5">
-                        <span class="text-[9px] font-mono text-slate-500">${_fmtTs(r.ts)}</span>
-                        <span class="text-[10px] font-mono ${ok ? 'text-emerald-400' : 'text-rose-400'}">${r.blocked ? 'BLOCK' : (r.status ?? '—')}</span>
+                        <span class="text-[9px] font-mono text-slate-500">${escapeHtml(_fmtTs(r.ts))}</span>
+                        <span class="text-[10px] font-mono ${ok ? 'text-emerald-400' : 'text-rose-400'}">${escapeHtml(r.blocked ? 'BLOCK' : (r.status ?? '—'))}</span>
                     </div>
                     <div class="flex items-center justify-between gap-2">
-                        <span class="text-[11px] font-mono text-white truncate">${r.model ?? '—'}</span>
+                        <span class="text-[11px] font-mono text-white truncate">${escapeHtml(r.model ?? '—')}</span>
                         <span class="text-[10px] font-mono text-slate-500">${(r.latency_ms ?? 0).toFixed(0)}ms</span>
                     </div>
                 </div>`;
@@ -444,10 +454,16 @@ function _requestConfig(r: AuditRow): HTMLElement {
         const rows = Object.entries(meta)
             .map(([k, v]) => _kv(k, typeof v === 'object' ? JSON.stringify(v) : v))
             .join('');
+        // Every server-provided value is passed through escapeHtml or _kv (which escapes); the rest is constant
+        // markup.
+        // slopless-disable-next-line VBC-070 -- see the comment above
         el.innerHTML = rows || '<p class="text-[11px] text-slate-600 font-mono">No metadata recorded.</p>';
     } catch {
         // The raw audit metadata blob, which is request-derived — it does not
         // go through _kv, so it needs escaping of its own.
+        // Every server-provided value is passed through escapeHtml or _kv (which escapes); the rest is constant
+        // markup.
+        // slopless-disable-next-line VBC-070 -- see the comment above
         el.innerHTML = `<pre class="text-[10px] text-slate-400 font-mono whitespace-pre-wrap">${escapeHtml(r.metadata ?? '—')}</pre>`;
     }
     return el;
@@ -459,13 +475,15 @@ function _requestRelated(related: AuditRow[]): HTMLElement {
         el.innerHTML = '<p class="text-[11px] text-slate-600 font-mono">No related entries.</p>';
         return el;
     }
+    // Every server-provided value is passed through escapeHtml or _kv (which escapes); the rest is constant markup.
+    // slopless-disable-next-line VBC-070 -- see the comment above
     el.innerHTML = related
         .map(
             (r) => `
         <div class="py-2 border-b border-white/[0.04] last:border-0 cursor-pointer hover:bg-white/[0.02] -mx-2 px-2 rounded"
-             data-drilldown="request:${r.req_id}">
-            <span class="text-[10px] font-mono text-slate-400">${r.req_id}</span>
-            <p class="text-[11px] font-mono text-white">${r.model ?? '—'}</p>
+             data-drilldown="request:${escapeHtml(r.req_id)}">
+            <span class="text-[10px] font-mono text-slate-400">${escapeHtml(r.req_id)}</span>
+            <p class="text-[11px] font-mono text-white">${escapeHtml(r.model ?? '—')}</p>
         </div>`
         )
         .join('');
@@ -474,6 +492,8 @@ function _requestRelated(related: AuditRow[]): HTMLElement {
 
 function _requestActions(r: AuditRow): HTMLElement {
     const el = document.createElement('div');
+    // Every server-provided value is passed through escapeHtml or _kv (which escapes); the rest is constant markup.
+    // slopless-disable-next-line VBC-070 -- see the comment above
     el.innerHTML = `
         <p class="text-[11px] text-slate-400 leading-relaxed mb-3">
             Audit entries are immutable (SHA-256 hash-chained). Use the Security view to export
@@ -537,6 +557,8 @@ function _modelOverview(
     const totalCost = auditRows.reduce((s, r) => s + (r.cost_usd ?? 0), 0);
 
     const el = document.createElement('div');
+    // Every server-provided value is passed through escapeHtml or _kv (which escapes); the rest is constant markup.
+    // slopless-disable-next-line VBC-070 -- see the comment above
     el.innerHTML = `
         ${_kv('Model', modelId)}
         ${_kv('Providers', providers.join(', ') || '—')}
@@ -554,19 +576,21 @@ function _modelTimeline(rows: AuditRow[]): HTMLElement {
         el.innerHTML = '<p class="text-[11px] text-slate-600 font-mono">No audit entries for this model.</p>';
         return el;
     }
+    // Every server-provided value is passed through escapeHtml or _kv (which escapes); the rest is constant markup.
+    // slopless-disable-next-line VBC-070 -- see the comment above
     el.innerHTML = rows
         .slice(0, 30)
         .map((r) => {
             const ok = !r.blocked && (r.status ?? 0) < 400;
             return `
             <div class="py-2 border-b border-white/[0.04] last:border-0 cursor-pointer hover:bg-white/[0.02] -mx-2 px-2 rounded"
-                 data-drilldown="request:${r.req_id}">
+                 data-drilldown="request:${escapeHtml(r.req_id)}">
                 <div class="flex items-center justify-between mb-0.5">
-                    <span class="text-[9px] font-mono text-slate-500">${_fmtTs(r.ts)}</span>
-                    <span class="text-[10px] font-mono ${ok ? 'text-emerald-400' : 'text-rose-400'}">${r.blocked ? 'BLOCK' : (r.status ?? '—')}</span>
+                    <span class="text-[9px] font-mono text-slate-500">${escapeHtml(_fmtTs(r.ts))}</span>
+                    <span class="text-[10px] font-mono ${ok ? 'text-emerald-400' : 'text-rose-400'}">${escapeHtml(r.blocked ? 'BLOCK' : (r.status ?? '—'))}</span>
                 </div>
                 <div class="flex items-center justify-between">
-                    <span class="text-[11px] font-mono text-slate-300">${r.provider ?? '—'}</span>
+                    <span class="text-[11px] font-mono text-slate-300">${escapeHtml(r.provider ?? '—')}</span>
                     <span class="text-[10px] font-mono text-slate-500">${(r.latency_ms ?? 0).toFixed(0)}ms</span>
                 </div>
             </div>`;
@@ -577,6 +601,8 @@ function _modelTimeline(rows: AuditRow[]): HTMLElement {
 
 function _modelConfig(modelId: string, providers: string[]): HTMLElement {
     const el = document.createElement('div');
+    // Every server-provided value is passed through escapeHtml or _kv (which escapes); the rest is constant markup.
+    // slopless-disable-next-line VBC-070 -- see the comment above
     el.innerHTML = `
         <p class="text-[11px] text-slate-400 leading-relaxed mb-3">
             A model is routable if at least one endpoint advertises it in its <code>models:</code>
@@ -597,18 +623,20 @@ function _modelRelated(candidates: EndpointLike[]): HTMLElement {
             '<p class="text-[11px] text-slate-600 font-mono">No endpoint advertises this model. The router will return a no-endpoint error.</p>';
         return el;
     }
+    // Every server-provided value is passed through escapeHtml or _kv (which escapes); the rest is constant markup.
+    // slopless-disable-next-line VBC-070 -- see the comment above
     el.innerHTML = `
         <p class="text-[11px] text-slate-400 mb-3">Endpoints that can serve this model:</p>
         ${candidates
             .map(
                 (ep) => `
             <div class="py-2 border-b border-white/[0.04] last:border-0 cursor-pointer hover:bg-white/[0.02] -mx-2 px-2 rounded"
-                 data-drilldown="endpoint:${ep.id}">
+                 data-drilldown="endpoint:${escapeHtml(ep.id)}">
                 <div class="flex items-center justify-between">
-                    <span class="text-[11px] font-mono text-white">${ep.id}</span>
-                    <span class="text-[9px] font-mono ${ep.status === 'Live' ? 'text-emerald-400' : 'text-slate-500'}">${ep.status}</span>
+                    <span class="text-[11px] font-mono text-white">${escapeHtml(ep.id)}</span>
+                    <span class="text-[9px] font-mono ${ep.status === 'Live' ? 'text-emerald-400' : 'text-slate-500'}">${escapeHtml(ep.status)}</span>
                 </div>
-                <p class="text-[9px] font-mono text-slate-500 truncate">${ep.url}</p>
+                <p class="text-[9px] font-mono text-slate-500 truncate">${escapeHtml(ep.url)}</p>
             </div>`
             )
             .join('')}
@@ -728,10 +756,12 @@ async function _pluginTabs(name: string): Promise<TabBundle> {
 function _pluginOverview(p: PluginLike, stats: PluginStatsLike): HTMLElement {
     const el = document.createElement('div');
     const enabled = p.enabled !== false;
+    // Every server-provided value is passed through escapeHtml or _kv (which escapes); the rest is constant markup.
+    // slopless-disable-next-line VBC-070 -- see the comment above
     el.innerHTML = `
         <div class="mb-4">
             <span class="text-2xl font-black ${enabled ? 'text-emerald-400' : 'text-slate-500'}">${enabled ? 'ENABLED' : 'DISABLED'}</span>
-            <span class="text-[10px] text-slate-500 ml-2 font-mono uppercase">Ring: ${p.hook ?? p.ring ?? '—'}</span>
+            <span class="text-[10px] text-slate-500 ml-2 font-mono uppercase">Ring: ${escapeHtml(p.hook ?? p.ring ?? '—')}</span>
         </div>
         ${_kv('Name', p.name)}
         ${_kv('Description', p.description ?? '—')}
@@ -751,17 +781,19 @@ function _pluginTimeline(stats: PluginStatsLike): HTMLElement {
         el.innerHTML = '<p class="text-[11px] text-slate-600 font-mono">No recent executions recorded.</p>';
         return el;
     }
+    // Every server-provided value is passed through escapeHtml or _kv (which escapes); the rest is constant markup.
+    // slopless-disable-next-line VBC-070 -- see the comment above
     el.innerHTML = ev
         .slice(0, 20)
         .map(
             (e) => `
         <div class="py-2 border-b border-white/[0.04] last:border-0">
             <div class="flex items-center justify-between mb-0.5">
-                <span class="text-[9px] font-mono text-slate-500">${_fmtTs(e.ts)}</span>
+                <span class="text-[9px] font-mono text-slate-500">${escapeHtml(_fmtTs(e.ts))}</span>
                 <span class="text-[10px] font-mono ${e.ok === false ? 'text-rose-400' : 'text-emerald-400'}">${e.ok === false ? 'FAIL' : 'OK'}</span>
             </div>
             ${e.latency_ms != null ? `<span class="text-[10px] font-mono text-slate-500">${e.latency_ms.toFixed(1)}ms</span>` : ''}
-            ${e.error ? `<p class="text-[10px] text-rose-400 font-mono mt-1">${e.error}</p>` : ''}
+            ${e.error ? `<p class="text-[10px] text-rose-400 font-mono mt-1">${escapeHtml(e.error)}</p>` : ''}
         </div>`
         )
         .join('');
@@ -772,6 +804,9 @@ function _pluginConfig(p: PluginLike): HTMLElement {
     const el = document.createElement('div');
     const cfg = p.config ?? p.settings ?? {};
     if (!Object.keys(cfg).length) {
+        // Every server-provided value is passed through escapeHtml or _kv (which escapes); the rest is constant
+        // markup.
+        // slopless-disable-next-line VBC-070 -- see the comment above
         el.innerHTML = `
             <p class="text-[11px] text-slate-400 mb-3">
                 Plugin has no declared config. Defaults applied from the marketplace manifest.
@@ -785,6 +820,8 @@ function _pluginConfig(p: PluginLike): HTMLElement {
     const rows = Object.entries(cfg)
         .map(([k, v]) => _kv(k, typeof v === 'object' ? JSON.stringify(v) : v))
         .join('');
+    // Every server-provided value is passed through escapeHtml or _kv (which escapes); the rest is constant markup.
+    // slopless-disable-next-line VBC-070 -- see the comment above
     el.innerHTML = `
         ${_kv('Entrypoint', p.entrypoint ?? '—')}
         ${_kv('Type', p.type ?? 'python')}
@@ -800,21 +837,26 @@ function _pluginRelated(p: PluginLike, list: PluginLike[]): HTMLElement {
     const el = document.createElement('div');
     const siblings = list.filter((x) => x.name !== p.name && (x.hook === p.hook || x.ring === p.ring)).slice(0, 10);
     if (!siblings.length) {
-        el.innerHTML = `<p class="text-[11px] text-slate-600 font-mono">No other plugin in the ${p.hook ?? p.ring} ring.</p>`;
+        // Every server-provided value is passed through escapeHtml or _kv (which escapes); the rest is constant
+        // markup.
+        // slopless-disable-next-line VBC-070 -- see the comment above
+        el.innerHTML = `<p class="text-[11px] text-slate-600 font-mono">No other plugin in the ${escapeHtml(p.hook ?? p.ring)} ring.</p>`;
         return el;
     }
+    // Every server-provided value is passed through escapeHtml or _kv (which escapes); the rest is constant markup.
+    // slopless-disable-next-line VBC-070 -- see the comment above
     el.innerHTML = `
         <p class="text-[11px] text-slate-400 mb-3">Other plugins in the same ring — they execute in sequence.</p>
         ${siblings
             .map(
                 (s) => `
             <div class="py-2 border-b border-white/[0.04] last:border-0 cursor-pointer hover:bg-white/[0.02] -mx-2 px-2 rounded"
-                 data-drilldown="plugin:${s.name}">
+                 data-drilldown="plugin:${escapeHtml(s.name)}">
                 <div class="flex items-center justify-between">
-                    <span class="text-[11px] font-mono text-white">${s.name}</span>
+                    <span class="text-[11px] font-mono text-white">${escapeHtml(s.name)}</span>
                     <span class="text-[9px] font-mono ${s.enabled !== false ? 'text-emerald-400' : 'text-slate-500'}">${s.enabled !== false ? 'ACTIVE' : 'DISABLED'}</span>
                 </div>
-                <p class="text-[9px] font-mono text-slate-500 truncate">${s.description ?? ''}</p>
+                <p class="text-[9px] font-mono text-slate-500 truncate">${escapeHtml(s.description ?? '')}</p>
             </div>`
             )
             .join('')}
