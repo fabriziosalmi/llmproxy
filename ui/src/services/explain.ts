@@ -84,6 +84,7 @@ function _loading(): HTMLElement {
 function _errorNode(msg: string): HTMLElement {
     const el = document.createElement('div');
     // Error text often carries a backend message, so it is data, not markup.
+    // slopless-disable-next-line VBC-070 -- the message is passed through escapeHtml
     el.innerHTML = _section('Error', `<p class="text-[11px] text-rose-400 font-mono">${escapeHtml(msg)}</p>`);
     return el;
 }
@@ -124,6 +125,7 @@ async function _renderFirewall(): Promise<HTMLElement> {
         : '<p class="text-[11px] text-slate-600 font-mono">No blocks recorded yet.</p>';
 
     const body = document.createElement('div');
+    // slopless-disable-next-line VBC-070 -- only constants, local numbers and _kvRow (escaped) are interpolated
     body.innerHTML = `
         ${_section(
             'Status',
@@ -155,6 +157,8 @@ async function _renderGuard(name: string): Promise<HTMLElement> {
     const enabled = features[name] !== false;
 
     const body = document.createElement('div');
+    // Only constants and _kvRow (escaped) are interpolated; description is a fixed lookup table.
+    // slopless-disable-next-line VBC-070 -- see the comment above
     body.innerHTML = `
         ${_section(
             'Status',
@@ -188,10 +192,12 @@ async function _renderCircuit(endpointId: string): Promise<HTMLElement> {
                 : 'text-slate-400';
 
     const body = document.createElement('div');
+    // State and endpoint id are escaped (state via escapeHtml, id via _kvRow/encodeURIComponent).
+    // slopless-disable-next-line VBC-070 -- see the comment above
     body.innerHTML = `
         ${_section(
             'State',
-            `<p class="text-2xl font-black ${stateCls} mb-2 uppercase">${state}</p>
+            `<p class="text-2xl font-black ${stateCls} mb-2 uppercase">${escapeHtml(state)}</p>
              ${_kvRow('Endpoint', endpointId)}
              ${_kvRow('Failures', `${cb.failure_count ?? 0}/${cb.failure_threshold ?? 5}`)}
              ${_kvRow('Rule', 'failure_threshold consecutive errors ⇒ OPEN for 60s ⇒ HALF_OPEN probe ⇒ CLOSED on success')}
@@ -226,6 +232,7 @@ async function _renderEndpoint(endpointId: string): Promise<HTMLElement> {
     if (!ep) return _errorNode(`Endpoint '${endpointId}' not found in registry.`);
 
     const body = document.createElement('div');
+    // slopless-disable-next-line VBC-070 -- every server-provided field goes through _kvRow (escaped)
     body.innerHTML = `
         ${_section(
             'Overview',
@@ -268,11 +275,12 @@ async function _renderProviderCount(): Promise<HTMLElement> {
     const rows = Object.entries(bySource)
         .map(
             ([k, v]) =>
-                `<div class="flex justify-between py-1"><span class="text-[11px] text-slate-400 font-mono">${k}</span><span class="text-[11px] text-white font-mono">${v}</span></div>`
+                `<div class="flex justify-between py-1"><span class="text-[11px] text-slate-400 font-mono">${escapeHtml(k)}</span><span class="text-[11px] text-white font-mono">${escapeHtml(v)}</span></div>`
         )
         .join('');
 
     const body = document.createElement('div');
+    // slopless-disable-next-line VBC-070 -- source names and counts are passed through escapeHtml
     body.innerHTML = `
         ${_section(
             'Active providers',

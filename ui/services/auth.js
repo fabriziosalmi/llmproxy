@@ -315,6 +315,10 @@ function _startOAuthPopup(provider) {
         params.set('response_mode', 'fragment');
     }
 
+    // The popup must keep window.opener: oauth-callback.html reports the id_token back with opener.postMessage, and
+    // noopener would break SSO login; the target is the configured identity provider and the message handler checks
+    // event.origin.
+    // slopless-disable-next-line VBC-950 -- see the comment above
     const popup = window.open(
         `${authorizeUrl}?${params.toString()}`,
         'llmproxy_oauth',
@@ -410,6 +414,8 @@ function _renderProviderButtons() {
         const iconHTML = icons[provider.name] || '';
         if (iconHTML) {
             const wrapper = document.createElement('span');
+            // IconHTML is the constant SVG table above, provider.name is only a lookup key.
+            // slopless-disable-next-line VBC-070 -- see the comment above
             wrapper.innerHTML = iconHTML;
             while (wrapper.firstChild) btn.appendChild(wrapper.firstChild);
         }

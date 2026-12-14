@@ -22,6 +22,7 @@ Usage:
     python scripts/bump_version.py --check    # verify the three agree, no writes
 """
 
+import datetime
 import json
 import os
 import re
@@ -37,6 +38,11 @@ UI_PACKAGE_FILE = os.path.join("ui", "package.json")
 # the 1.33.0 pin predates the admin-key tier it tells operators to configure.
 DOC_PIN_FILES = ("README.md", os.path.join("docs", "guide", "deployment.md"))
 _DOC_PIN = re.compile(r"(ghcr\.io/fabriziosalmi/llmproxy:)(\d+\.\d+\.\d+)")
+
+# What GitHub's "Cite this repository" reads: a version and the day it was
+# released, which is the day of its CHANGELOG section.
+CITATION_FILE = "CITATION.cff"
+CHANGELOG_FILE = "CHANGELOG.md"
 
 _SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
 
@@ -122,6 +128,44 @@ def _write_doc_pins(new_version: str) -> bool:
     return ok
 
 
+def read_citation() -> tuple:
+    """(version, date-released) as declared in CITATION.cff, None for a missing line."""
+    with open(CITATION_FILE) as f:
+        text = f.read()
+    version = re.search(r'^version: "(.*)"$', text, re.M)
+    released = re.search(r'^date-released: "(.*)"$', text, re.M)
+    return (
+        version.group(1) if version else None,
+        released.group(1) if released else None,
+    )
+
+
+def read_release_day(version: str):
+    """The day of a version's CHANGELOG section, None while it has none."""
+    if not os.path.exists(CHANGELOG_FILE):
+        return None
+    with open(CHANGELOG_FILE, encoding="utf-8") as f:
+        found = re.search(
+            rf"^## \[{re.escape(version)}\] \S+ (\d{{4}}-\d{{2}}-\d{{2}})$", f.read(), re.M
+        )
+    return found.group(1) if found else None
+
+
+def _write_citation(new_version: str) -> bool:
+    """Move the version and the day; True when the file then states both."""
+    if not os.path.exists(CITATION_FILE):
+        return True  # like the documents: a layout without it has nothing to cite
+    day = read_release_day(new_version) or datetime.datetime.now(datetime.UTC).date().isoformat()
+    with open(CITATION_FILE) as f:
+        text = f.read()
+    updated = re.sub(r'^version: ".*"$', f'version: "{new_version}"', text, flags=re.M)
+    updated = re.sub(r'^date-released: ".*"$', f'date-released: "{day}"', updated, flags=re.M)
+    if updated != text:
+        with open(CITATION_FILE, "w") as f:
+            f.write(updated)
+    return read_citation() == (new_version, day)
+
+
 def check() -> int:
     """Report disagreement between the three declarations. No writes."""
     version = read_version()
@@ -141,6 +185,14 @@ def check() -> int:
         for tag in pinned:
             if tag != version:
                 problems.append(f"{path} pins llmproxy:{tag} (VERSION={version})")
+
+    if os.path.exists(CITATION_FILE):
+        cited, released = read_citation()
+        if cited != version:
+            problems.append(f"{CITATION_FILE} version={cited} (VERSION={version})")
+        day = read_release_day(version)
+        if day and released != day:
+            problems.append(f"{CITATION_FILE} date-released={released} ({CHANGELOG_FILE} says {day})")
 
     if problems:
         print("Version declarations disagree:", file=sys.stderr)
@@ -183,6 +235,7 @@ def bump() -> int:
         (CHART_FILE, _write_chart(new_version)),
         (UI_PACKAGE_FILE, _write_ui(new_version)),
         ("image pins in " + ", ".join(DOC_PIN_FILES), _write_doc_pins(new_version)),
+        (CITATION_FILE, _write_citation(new_version)),
     ) if not ok]
     if failed:
         print(
@@ -195,7 +248,7 @@ def bump() -> int:
     print(f"LLMPROXY VERSION: {new_version}")
     print(
         f"  {VERSION_FILE}, {CHART_FILE} (version + appVersion), {UI_PACKAGE_FILE}, "
-        f"image pins in {', '.join(DOC_PIN_FILES)}"
+        f"image pins in {', '.join(DOC_PIN_FILES)}, {CITATION_FILE}"
     )
     return 0
 

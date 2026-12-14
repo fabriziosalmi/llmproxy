@@ -9,6 +9,7 @@
 import { store } from '../services/store.js';
 import { api } from '../services/api.js';
 import { toast } from '../services/toast.js';
+import { escapeHtml as esc } from '../src/ui/escape';
 
 let _tsMounted = false;
 
@@ -198,12 +199,6 @@ const CIRCUIT_STATES = {
     half_open: { label: 'HALF', dot: 'bg-amber-400 shadow-amber-500/40', text: 'text-amber-400' },
 };
 
-function esc(value) {
-    const d = document.createElement('div');
-    d.textContent = String(value ?? '');
-    return d.innerHTML;
-}
-
 let _sortKey = 'priority';
 let _sortAsc = false;
 
@@ -279,6 +274,7 @@ LLM_PROXY_ENDPOINT_LOCAL_MODELS=llama-3.3-70b</code></pre>
             </th>`;
     };
 
+    // slopless-disable-next-line VBC-070 -- column keys and labels are constants
     container.innerHTML = `
         <div class="bg-white/[0.03] backdrop-blur-xl rounded-2xl border border-white/[0.06] overflow-x-auto">
             <table class="w-full min-w-[640px]">
@@ -309,6 +305,8 @@ LLM_PROXY_ENDPOINT_LOCAL_MODELS=llama-3.3-70b</code></pre>
 
         const row = document.createElement('tr');
         row.className = 'border-b border-white/[0.04] hover:bg-white/[0.02] transition-colors';
+        // Endpoint names, urls, ids and statuses are passed through escapeHtml (quote-safe); the rest is constants.
+        // slopless-disable-next-line VBC-070 -- see the comment above
         row.innerHTML = `
             <td class="px-4 py-3">
                 <p class="text-[11px] font-bold text-white">${esc(ep.name || ep.id)}</p>

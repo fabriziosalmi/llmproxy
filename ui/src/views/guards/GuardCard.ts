@@ -49,6 +49,7 @@ export function createGuardCard(props: GuardCardProps): HTMLElement {
     titleRow.className = 'flex items-center gap-2';
     const iconHost = document.createElement('div');
     iconHost.className = iconColor;
+    // slopless-disable-next-line VBC-070 -- iconSvg comes from the constant guard catalog, not from the server
     iconHost.innerHTML = spec.iconSvg;
     titleRow.appendChild(iconHost);
 
@@ -64,6 +65,7 @@ export function createGuardCard(props: GuardCardProps): HTMLElement {
         'shrink-0 text-slate-600 hover:text-slate-300 transition-colors p-0.5 rounded ' +
         'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-cyan-500/40';
     info.setAttribute('aria-label', `About ${spec.name}`);
+    // slopless-disable-next-line VBC-070 -- module constant SVG
     info.innerHTML = INFO_ICON;
     titleRow.appendChild(info);
     attachTooltip(info, { content: spec.provenance });

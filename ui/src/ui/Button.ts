@@ -54,6 +54,8 @@ export function createButton(opts: ButtonOptions): HTMLButtonElement {
     if (opts.icon) {
         const iconSpan = document.createElement('span');
         iconSpan.className = 'shrink-0 inline-flex items-center';
+        // Icon markup is constant SVG by API contract; no in-repo caller passes server data.
+        // slopless-disable-next-line VBC-070 -- see the comment above
         iconSpan.innerHTML = opts.icon;
         iconSpan.setAttribute('aria-hidden', 'true');
         btn.appendChild(iconSpan);

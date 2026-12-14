@@ -2279,7 +2279,7 @@ Covered by new tests in `tests/test_security_hardening.py`,
   (roleplay, fiction, multilingual) added. Verified: **LLM01 100 % (27/27)**,
   benign false-positive rate **10 % → 6 %**. LLM01 regression floor raised
   90 % → 95 %. Full 1273-test suite green; scorecard in
-  [docs/OWASP_LLM_COVERAGE.md](docs/OWASP_LLM_COVERAGE.md).
+  [docs/OWASP_LLM_COVERAGE.md](docs/security/regression-corpus.md).
 
 ## [1.23.2] — 2026-07-01
 

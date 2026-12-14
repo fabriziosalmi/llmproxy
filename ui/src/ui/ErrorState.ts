@@ -34,6 +34,7 @@ export function createErrorState(opts: ErrorStateOptions): HTMLElement {
 
     const iconHost = document.createElement('div');
     iconHost.className = 'w-8 h-8 flex items-center justify-center text-red-400';
+    // slopless-disable-next-line VBC-070 -- module constant SVG
     iconHost.innerHTML = ERROR_ICON;
     root.appendChild(iconHost);
 

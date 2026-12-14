@@ -7,6 +7,7 @@
  */
 import { api } from '../services/api.js';
 import { toast } from '../services/toast.js';
+import { escapeHtml } from '../src/ui/escape';
 
 let _tsMounted = false;
 let _tsRefresh = null;
@@ -135,19 +136,21 @@ async function loadIdentity() {
         const container = document.getElementById('identity-me');
         if (!container) return;
         if (me.authenticated) {
+            // Every server-provided value is passed through escapeHtml; the rest is constant markup.
+            // slopless-disable-next-line VBC-070 -- see the comment above
             container.innerHTML = `
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
                     <div>
                         <label class="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-1 block">Provider</label>
-                        <p class="text-xs text-white font-mono">${me.provider || '--'}</p>
+                        <p class="text-xs text-white font-mono">${escapeHtml(me.provider || '--')}</p>
                     </div>
                     <div>
                         <label class="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-1 block">Email</label>
-                        <p class="text-xs text-white font-mono truncate">${me.email || '--'}</p>
+                        <p class="text-xs text-white font-mono truncate">${escapeHtml(me.email || '--')}</p>
                     </div>
                     <div>
                         <label class="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-1 block">Roles</label>
-                        <p class="text-xs font-mono">${(me.roles || []).map((r) => `<span class="text-rose-400">${r}</span>`).join(', ') || '--'}</p>
+                        <p class="text-xs font-mono">${(me.roles || []).map((r) => `<span class="text-rose-400">${escapeHtml(r)}</span>`).join(', ') || '--'}</p>
                     </div>
                     <div>
                         <label class="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-1 block">Permissions</label>
@@ -174,13 +177,15 @@ async function loadRbac() {
         const roleNames = Object.keys(roles);
         const allPerms = [...new Set(roleNames.flatMap((r) => roles[r]))].sort();
 
+        // Every server-provided value is passed through escapeHtml; the rest is constant markup.
+        // slopless-disable-next-line VBC-070 -- see the comment above
         container.innerHTML = `
             <div class="overflow-x-auto">
                 <table class="w-full">
                     <thead>
                         <tr class="border-b border-white/[0.06]">
                             <th class="text-left text-[10px] font-bold text-slate-500 uppercase px-2 py-1.5 sticky left-0 bg-[#050506]">Permission</th>
-                            ${roleNames.map((r) => `<th class="text-center text-[10px] font-bold text-slate-500 uppercase px-2 py-1.5">${r}</th>`).join('')}
+                            ${roleNames.map((r) => `<th class="text-center text-[10px] font-bold text-slate-500 uppercase px-2 py-1.5">${escapeHtml(r)}</th>`).join('')}
                         </tr>
                     </thead>
                     <tbody>
@@ -188,7 +193,7 @@ async function loadRbac() {
                             .map(
                                 (perm) => `
                             <tr class="border-b border-white/[0.03] hover:bg-white/[0.02]">
-                                <td class="text-[10px] font-mono text-slate-400 px-2 py-1 sticky left-0 bg-[#050506]">${perm}</td>
+                                <td class="text-[10px] font-mono text-slate-400 px-2 py-1 sticky left-0 bg-[#050506]">${escapeHtml(perm)}</td>
                                 ${roleNames
                                     .map(
                                         (r) => `
@@ -225,6 +230,8 @@ async function loadWebhooks() {
         const eps = data.endpoints || [];
         const targetColors = { slack: 'violet', teams: 'sky', discord: 'indigo', generic: 'slate' };
 
+        // Every server-provided value is passed through escapeHtml; the rest is constant markup.
+        // slopless-disable-next-line VBC-070 -- see the comment above
         container.innerHTML = `
             <div class="space-y-2">
                 ${
@@ -235,10 +242,10 @@ async function loadWebhooks() {
                                   (ep) => `
                     <div class="flex items-center justify-between p-2 bg-white/[0.02] rounded-lg">
                         <div class="flex items-center gap-2">
-                            <span class="text-[10px] font-mono text-${targetColors[ep.target] || 'slate'}-400 bg-${targetColors[ep.target] || 'slate'}-500/10 px-1.5 py-0.5 rounded uppercase">${ep.target}</span>
-                            <span class="text-[10px] font-bold text-white">${ep.name}</span>
+                            <span class="text-[10px] font-mono text-${targetColors[ep.target] || 'slate'}-400 bg-${targetColors[ep.target] || 'slate'}-500/10 px-1.5 py-0.5 rounded uppercase">${escapeHtml(ep.target)}</span>
+                            <span class="text-[10px] font-bold text-white">${escapeHtml(ep.name)}</span>
                         </div>
-                        <span class="text-[10px] font-mono text-slate-500">${ep.events.join(', ')}</span>
+                        <span class="text-[10px] font-mono text-slate-500">${escapeHtml(ep.events.join(', '))}</span>
                     </div>
                 `
                               )
@@ -248,7 +255,7 @@ async function loadWebhooks() {
             <div class="mt-3 pt-2 border-t border-white/[0.04]">
                 <p class="text-[10px] text-slate-600 uppercase font-bold mb-1">Available Events</p>
                 <div class="flex flex-wrap gap-1">
-                    ${(data.event_types || []).map((e) => `<span class="text-[9px] font-mono text-slate-500 bg-white/[0.03] px-1.5 py-0.5 rounded">${e}</span>`).join('')}
+                    ${(data.event_types || []).map((e) => `<span class="text-[9px] font-mono text-slate-500 bg-white/[0.03] px-1.5 py-0.5 rounded">${escapeHtml(e)}</span>`).join('')}
                 </div>
             </div>
         `;
@@ -269,11 +276,13 @@ async function loadExport() {
         }
 
         const files = data.files || [];
+        // Every server-provided value is passed through escapeHtml; the rest is constant markup.
+        // slopless-disable-next-line VBC-070 -- see the comment above
         container.innerHTML = `
             <div class="grid grid-cols-2 gap-4 mb-3">
                 <div>
                     <label class="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-1 block">Output Dir</label>
-                    <p class="text-[10px] text-white font-mono">${data.output_dir}</p>
+                    <p class="text-[10px] text-white font-mono">${escapeHtml(data.output_dir)}</p>
                 </div>
                 <div>
                     <label class="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-1 block">Options</label>
@@ -289,7 +298,7 @@ async function loadExport() {
                         .map(
                             (f) => `
                         <div class="flex items-center justify-between">
-                            <span class="text-[9px] font-mono text-slate-400">${f.name}</span>
+                            <span class="text-[9px] font-mono text-slate-400">${escapeHtml(f.name)}</span>
                             <span class="text-[10px] font-mono text-slate-600">${(f.size_bytes / 1024).toFixed(1)} KB</span>
                         </div>
                     `

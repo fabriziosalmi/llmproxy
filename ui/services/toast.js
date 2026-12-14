@@ -23,6 +23,8 @@ export function toast(message, type = 'info', duration = 3500) {
     const c = COLORS[type] || COLORS.info;
     const el = document.createElement('div');
     el.className = `toast ${c.bg} ${c.border} border backdrop-blur-xl rounded-xl px-4 py-3 flex items-start gap-3 shadow-lg`;
+    // Message is passed through _esc (text context); the color classes come from the constant COLORS table.
+    // slopless-disable-next-line VBC-070 -- see the comment above
     el.innerHTML = `
         <span class="text-[11px] font-semibold ${c.text} leading-relaxed flex-1">${_esc(message)}</span>
         <button class="text-slate-500 hover:text-white text-xs shrink-0 mt-0.5">&times;</button>

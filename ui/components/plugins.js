@@ -7,6 +7,7 @@
  */
 import { api } from '../services/api.js';
 import { toast } from '../services/toast.js';
+import { escapeHtml as esc } from '../src/ui/escape';
 
 let _tsMounted = false;
 
@@ -26,12 +27,6 @@ const RING_STYLES = {
     teal: 'text-teal-400 bg-teal-500/10',
     slate: 'text-slate-400 bg-slate-500/10',
 };
-
-function esc(value) {
-    const d = document.createElement('div');
-    d.textContent = String(value ?? '');
-    return d.innerHTML;
-}
 
 export async function initPlugins() {
     await renderPluginList().catch(() => {});
@@ -232,13 +227,16 @@ async function renderPluginList() {
 
             const card = document.createElement('div');
             card.className = `bg-white/[0.03] backdrop-blur-xl rounded-2xl border border-white/[0.06] p-4 transition-all ${enabled ? '' : 'opacity-50'}`;
+            // Plugin names, descriptions, versions and counts are passed through escapeHtml (quote-safe); the rest is
+            // constants and numbers formatted locally.
+            // slopless-disable-next-line VBC-070 -- see the comment above
             card.innerHTML = `
                 <div class="flex items-start justify-between mb-2">
                     <div class="flex-1 min-w-0">
                         <h3 class="text-[11px] font-bold text-white truncate">${esc(p.name || 'Unknown')}</h3>
                         <div class="flex items-center gap-2 mt-1">
                             <span class="text-[10px] font-mono ${ringClass} px-1.5 py-0.5 rounded">${esc(ring.toUpperCase())}</span>
-                            <span class="text-[10px] font-mono text-slate-600">${p.timeout_ms || 500}ms</span>
+                            <span class="text-[10px] font-mono text-slate-600">${esc(p.timeout_ms || 500)}ms</span>
                             <span class="text-[10px] font-mono text-slate-600">${esc(p.fail_policy || 'open')}</span>
                         </div>
                     </div>
@@ -254,7 +252,7 @@ async function renderPluginList() {
                         <p class="text-[9px] text-slate-600 uppercase">calls</p>
                     </div>
                     <div class="text-center">
-                        <p class="text-[10px] font-bold font-mono ${blocks > 0 ? 'text-rose-400' : 'text-slate-600'}">${blocks}</p>
+                        <p class="text-[10px] font-bold font-mono ${blocks > 0 ? 'text-rose-400' : 'text-slate-600'}">${esc(blocks)}</p>
                         <p class="text-[9px] text-slate-600 uppercase">blocks</p>
                     </div>
                     <div class="text-center">

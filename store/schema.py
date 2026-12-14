@@ -233,6 +233,7 @@ _SQLITE_002 = [
         "CREATE TABLE IF NOT EXISTS endpoints", "CREATE TABLE endpoints_rebuild", 1
     ),
     # Copy with the out-of-range values brought into range.
+    # slopless-disable-next-line VBC-004 -- schema names and enum constants only
     "INSERT INTO endpoints_rebuild (" + _SQLITE_REBUILD_COLUMNS + ") SELECT "
     + ", ".join(
         {

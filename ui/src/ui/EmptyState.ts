@@ -29,6 +29,8 @@ export function createEmptyState(opts: EmptyStateOptions): HTMLElement {
     if (opts.icon) {
         const iconHost = document.createElement('div');
         iconHost.className = 'w-10 h-10 flex items-center justify-center text-slate-500';
+        // Icon markup is constant SVG by API contract; no in-repo caller passes server data.
+        // slopless-disable-next-line VBC-070 -- see the comment above
         iconHost.innerHTML = opts.icon;
         iconHost.setAttribute('aria-hidden', 'true');
         root.appendChild(iconHost);

@@ -225,6 +225,7 @@ class TestEmbeddingPricing:
 
         # text-embedding-3-small: $0.02/MTok input, no output
         cost = estimate_cost("text-embedding-3-small", 1_000_000, 0)
+        # slopless-disable-next-line VBC-940 -- float compared with a tolerance
         assert abs(cost - 0.02) < 0.001
 
     def test_local_embedding_free(self):

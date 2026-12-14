@@ -7,7 +7,7 @@
  * returns 200; body.status carries the actual roll-up.
  */
 
-import { createBadge, createErrorState, createSkeleton, cx } from '../../ui';
+import { createBadge, createErrorState, createSkeleton, cx, escapeHtml } from '../../ui';
 import type { BadgeIntent } from '../../ui';
 
 export type ComponentStatus = 'ok' | 'degraded' | 'down';
@@ -198,6 +198,7 @@ function _renderSlos(slot: HTMLElement, data: SlosResponse | null | undefined): 
         'bg-white/[0.03] rounded-xl border p-3',
         budget.saturated ? 'border-rose-500/25' : 'border-emerald-500/20'
     );
+    // slopless-disable-next-line VBC-070 -- only numbers formatted locally by toFixed/_formatUsd are interpolated
     budgetTile.innerHTML = `
         <p class="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-1">Budget Burn</p>
         <p class="text-lg font-black font-mono text-white">${(budget.burn_percentage ?? 0).toFixed(2)}%</p>
@@ -208,12 +209,14 @@ function _renderSlos(slot: HTMLElement, data: SlosResponse | null | undefined): 
     const upstreamTile = document.createElement('article');
     upstreamTile.className = 'bg-white/[0.03] rounded-xl border border-white/[0.06] p-3';
     if (worst) {
+        // slopless-disable-next-line VBC-070 -- every server-provided value is passed through escapeHtml
         upstreamTile.innerHTML = `
             <p class="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-1">Worst Upstream</p>
-            <p class="text-sm font-black font-mono text-white truncate">${worst.id}</p>
-            <p class="text-[10px] font-mono text-slate-500">${(worst.error_rate * 100).toFixed(2)}% error · ${worst.failure_count ?? 0} fail / ${worst.success_count ?? 0} ok · ${worst.circuit_state ?? 'closed'}</p>
+            <p class="text-sm font-black font-mono text-white truncate">${escapeHtml(worst.id)}</p>
+            <p class="text-[10px] font-mono text-slate-500">${(worst.error_rate * 100).toFixed(2)}% error · ${escapeHtml(worst.failure_count ?? 0)} fail / ${escapeHtml(worst.success_count ?? 0)} ok · ${escapeHtml(worst.circuit_state ?? 'closed')}</p>
         `;
     } else {
+        // slopless-disable-next-line VBC-070 -- constant markup, nothing interpolated
         upstreamTile.innerHTML = `
             <p class="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-1">Worst Upstream</p>
             <p class="text-[10px] font-mono text-slate-600 italic">No upstream samples yet</p>
