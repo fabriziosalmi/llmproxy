@@ -5,13 +5,20 @@ name: Dependabot auto-merge
 # request stop qualifying. Auto-merge waits for every required status check of
 # the branch protection, so nothing merges unless CI is green.
 #
-# Two independent checks must both pass:
+# Three independent checks must all pass:
 #   1. fetch-metadata's update-type (the highest change in the pull request)
 #   2. every "from X to Y" version pair in the title and body, and every row of
 #      a grouped update's table, keeps the same major version
 # The second exists because Dependabot has been seen to retarget a pull request
 # to a new major on rebase while keeping the old commit metadata: vitest
 # 4.1.6 -> 5.0.1 was reported as semver-patch 4.1.9, and fetch-metadata trusted it.
+#   3. every changed file is one the required checks exercise: requirements.in,
+#      requirements.txt or ci.yml (requirements-dev.txt is not read by CI)
+# The third is an allowlist. ui/ has its own checks, but they run only when ui/
+# changes, so they cannot be required; docs/ is built only after a merge; the
+# Dockerfile and the other workflows have no required check at all. Auto-merge
+# would not wait for any of them, so those updates stay with a human. It reads the
+# changed files, not the branch name: a group can span directories.
 #
 # `pull_request`, not `pull_request_target`: this job never checks out the pull
 # request's code, and on Dependabot events the token is read-only unless the
@@ -32,12 +39,15 @@ jobs:
         id: meta
         uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
 
-      - name: Decide (patch and minor only)
+      - name: Decide (patch and minor only, files under required checks)
         id: decide
         env:
           UPDATE_TYPE: ${{ steps.meta.outputs.update-type }}
           TITLE: ${{ github.event.pull_request.title }}
           BODY: ${{ github.event.pull_request.body }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
         run: |
           # GitHub runs this with `bash -e -o pipefail`, and grep exits 1 when it
           # finds nothing: every grep below is tolerated with `|| true`.
@@ -59,6 +69,14 @@ jobs:
             y=$(printf '%s' "$b" | sed -E 's/^[^0-9]*//; s/[^0-9].*//')
             if [ -z "$x" ] || [ "$x" != "$y" ]; then ok=false; why="major version change: $a -> $b"; break; fi
           done < "$pairs"
+          # Fail closed: no list of changed files means no auto-merge.
+          files=$(gh api --paginate "repos/$REPO/pulls/$NUMBER/files" --jq '.[].filename') || files=""
+          if [ -z "$files" ]; then
+            ok=false; why="could not list the changed files"
+          else
+            held=$(printf '%s\n' "$files" | { grep -vE '^requirements\.(in|txt)$|^\.github/workflows/ci\.yml$' || true; } | head -n 1)
+            if [ -n "$held" ]; then ok=false; why="$held is not covered by a required check"; fi
+          fi
           echo "Decision: ok=$ok ($why), $(wc -l < "$pairs" | tr -d ' ') version pairs checked"
           echo "ok=$ok" >> "$GITHUB_OUTPUT"
 
