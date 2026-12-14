@@ -17,7 +17,7 @@ COPY ui/ ./
 RUN npm run build
 
 # ── Stage 2 — Python runtime ──────────────────────────────────────────────────
-FROM python:3.12-slim@sha256:78387bc3881b8273120a12ebe6c1ab22b018ccc2c9adf565ae1ac9b536e184ea
+FROM python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
 
 WORKDIR /app
 
